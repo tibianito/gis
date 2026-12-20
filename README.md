@@ -12,6 +12,15 @@ Everything you draw can be selected later to move it, resize it or change it. On
 Windows, the pointer lets clicks through to the apps below, and can have a mark around
 it for others to follow. It is in English and Spanish.
 
+## Download
+
+On Windows, download `gis-<version>-windows-x64.zip` from the
+[releases](https://github.com/tibianito/gis/releases), unzip it and open `gis.exe`. It
+is not signed, so the first time Windows may say that it protected your PC: click
+**More info** and then **Run anyway**.
+
+To build it yourself, see below.
+
 ## Requirements
 
 - A **recent** stable Rust: `rustup update stable`. GPUI 0.3.0 uses standard
@@ -347,6 +356,23 @@ None of this is implemented:
 - Rotating what is selected, bringing it to the front or sending it to the back, and
   copying it to the clipboard.
 - Screen capture.
+
+## Publishing a version
+
+1. Raise `version` in `Cargo.toml`, for example to `0.2.0`, and commit it.
+2. Tag that commit and push the tag:
+
+   ```sh
+   git tag v0.2.0
+   git push origin main v0.2.0
+   ```
+
+GitHub Actions (`.github/workflows/release.yml`) then checks that the tag matches the
+version, runs the tests, builds `gis.exe` and publishes the release with it, in a zip
+with the license and this file, and with notes made from the commits. It takes some
+minutes; it can be followed in the **Actions** tab. If something fails, nothing is
+published: fix it, delete the tag (`git push origin :v0.2.0` and `git tag -d v0.2.0`)
+and tag again.
 
 ## Developing with AI agents
 

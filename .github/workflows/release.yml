@@ -1,0 +1,57 @@
+# Publishes a release each time a tag such as `v0.2.0` is pushed: builds gis.exe on
+# Windows, runs the tests and attaches the program to the release. See "Publishing a
+# version" in the README.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Reuse what was compiled last time
+        uses: Swatinem/rust-cache@v2
+
+      - name: Check that the tag is the version in Cargo.toml
+        shell: pwsh
+        run: |
+          $version = (cargo metadata --no-deps --format-version 1 | ConvertFrom-Json).packages[0].version
+          if ($env:TAG -ne "v$version") {
+            throw "The tag $env:TAG does not match the version in Cargo.toml, $($version): it should be v$($version)"
+          }
+          "VERSION=$version" >> $env:GITHUB_ENV
+
+      - name: Test
+        run: cargo test --locked
+
+      - name: Build
+        run: cargo build --release --locked
+
+      - name: Pack
+        shell: pwsh
+        run: |
+          $folder = "gis-$env:VERSION-windows-x64"
+          New-Item -ItemType Directory $folder | Out-Null
+          Copy-Item target/release/gis.exe, LICENSE, README.md $folder
+          Compress-Archive -Path $folder -DestinationPath "$folder.zip"
+          Copy-Item target/release/gis.exe "gis-$env:VERSION-windows-x64.exe"
+
+      - name: Publish the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $name = "gis-$env:VERSION-windows-x64"
+          gh release create $env:TAG "$name.zip" "$name.exe" --title "gis $env:VERSION" --generate-notes --verify-tag
