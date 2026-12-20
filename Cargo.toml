@@ -1,0 +1,69 @@
+[package]
+name = "gis"
+version = "0.1.0"
+edition = "2024"
+description = "On-screen annotation and drawing for tutorials."
+license = "MIT"
+publish = false
+
+[dependencies]
+# The only UI dependency: re-exports GPUI (pinned to the compatible version),
+# gpui-base, gpui-component and the default icons.
+gpui-kit = "1"
+# From the threads of the API and, on Windows, of the platform code to the one of
+# GPUI, which already uses it.
+async-channel = "2"
+# The settings file and the answers of the API.
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Screenshots for the API, so that an AI can see what it explains. Both come
+# with GPUI already.
+png = "0.18"
+base64 = "0.22"
+
+[dev-dependencies]
+gpui-kit = { version = "1", features = ["test-support"] }
+
+# Platform code. Same versions GPUI already uses.
+[target.'cfg(target_os = "windows")'.dependencies]
+raw-window-handle = "0.6"
+windows-numerics = "0.3"
+# Only for `direct2d`: unlike `windows-sys`, it covers the COM interfaces.
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Direct2D_Common",
+    "Win32_Graphics_Direct3D",
+    "Win32_Graphics_Direct3D11",
+    "Win32_Graphics_DirectWrite",
+    "Win32_Graphics_DirectComposition",
+    "Win32_Graphics_Dxgi_Common",
+    "Win32_Graphics_Gdi",
+    "Win32_System_LibraryLoader",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+] }
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Globalization",
+    "Win32_Graphics_Gdi",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Threading",
+    "Win32_UI_Accessibility",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+# Without optimization, `cargo run` cannot compute strokes as fast as the mouse
+# moves. Only what is involved in drawing: optimizing everything takes very long
+# to compile.
+[profile.dev.package]
+gpui = { opt-level = 3 }
+gpui_platform_windows = { opt-level = 3 }
+gpui_renderer_d3d11 = { opt-level = 3 }
+lyon_geom = { opt-level = 3 }
+lyon_path = { opt-level = 3 }
+tiny-skia-path = { opt-level = 3 }
